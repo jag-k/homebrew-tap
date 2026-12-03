@@ -4,15 +4,15 @@
 cask "clipboard-transformer" do
   arch arm: "aarch64", intel: "x86_64"
 
-  version "0.1.7"
+  version "0.2.0"
 
   name "Clipboard Transformer"
   desc "Rule-based clipboard transformer"
   homepage "https://github.com/jag-k/clipboard-transformer"
 
   on_macos do
-    sha256 arm:   "83ccd33021e9514d78aec48f6cdc1567b06ce95516cb9b21c60f7ca6b33fd7c0",
-           intel: "f7bd8c4d13285640f1047e004394a0476c68055ee8fef8987ca58561bf46b45b"
+    sha256 arm:   "17f60338d34d94390e18fc3114485a9b5bbebfc1c99604ef91c09ef85991a4c1",
+           intel: "d20e106c35f686fdadf1720f83447f86f0d25b0ae14ce9a74b1a5f2ad7c87e2e"
 
     url "https://github.com/jag-k/clipboard-transformer/releases/download/v#{version}/clipboard-transformer-#{version}-#{arch}-apple-darwin-homebrew.zip"
 
@@ -27,7 +27,7 @@ cask "clipboard-transformer" do
   end
 
   on_linux do
-    sha256 "b8ac7a294646b7543311c31c42febbb37c46b94affd51750a4ba62fa9be4ce32"
+    sha256 "219a4bb69b1fe7c8bb184e5f6628e055482a6e4516afbd29816a108cefec6090"
 
     url "https://github.com/jag-k/clipboard-transformer/releases/download/v#{version}/clipboard-transformer-#{version}-x86_64-linux-homebrew.tar.xz"
 
