@@ -9,12 +9,70 @@ on:
 
 permissions: {}
 
+# Pushes run one at a time, so a style fix lands before the next run starts.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 defaults:
   run:
     shell: bash -xeuo pipefail {0}
 
 jobs:
+  # Casks and formulae pushed by release tooling (GoReleaser, release
+  # workflows) do not follow `brew style`. Fix them here once, instead of in
+  # every generator, and let test-bot check the fixed commit.
+  style-fix:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/homebrew/brew:main # zizmor: ignore[unpinned-images]
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.pushed.outputs.sha }}
+    steps:
+      - name: Set up Homebrew
+        id: set-up-homebrew
+        uses: Homebrew/actions/setup-homebrew@9938643fc0d849caeb9950072e7d54294e160eb2 # 2026.12.14.1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up git
+        uses: Homebrew/actions/git-user-config@9938643fc0d849caeb9950072e7d54294e160eb2 # 2026.12.14.1
+
+      - name: Apply brew style --fix
+        id: fix
+        working-directory: ${{ steps.set-up-homebrew.outputs.repository-path }}
+        env:
+          TAP_NAME: ${{ steps.set-up-homebrew.outputs.tap-name }}
+        run: |
+          # Offenses it cannot fix are left for test-bot to report.
+          brew style --fix "$TAP_NAME" || true
+          if git diff --quiet; then
+            exit 0
+          fi
+          git commit --all --message "Apply brew style --fix"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Push the fix
+        if: steps.fix.outputs.changed
+        uses: Homebrew/actions/git-try-push@9938643fc0d849caeb9950072e7d54294e160eb2 # 2026.12.14.1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          directory: ${{ steps.set-up-homebrew.outputs.repository-path }}
+          branch: main
+
+      - name: Report the fixed commit
+        id: pushed
+        if: steps.fix.outputs.changed
+        working-directory: ${{ steps.set-up-homebrew.outputs.repository-path }}
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
   test-bot:
+    needs: style-fix
+    # style-fix is skipped on pull requests; test-bot must still run.
+    if: ${{ !cancelled() }}
     strategy:
       matrix:
         os: [ macos-26 ]
@@ -36,6 +94,17 @@ jobs:
         uses: Homebrew/actions/setup-homebrew@9938643fc0d849caeb9950072e7d54294e160eb2 # 2026.12.14.1
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+
+      # setup-homebrew checks out the commit that triggered the run; a commit
+      # pushed with GITHUB_TOKEN starts no run of its own, so test it here.
+      - name: Check out the style-fixed commit
+        if: needs.style-fix.outputs.sha
+        working-directory: ${{ steps.set-up-homebrew.outputs.repository-path }}
+        env:
+          SHA: ${{ needs.style-fix.outputs.sha }}
+        run: |
+          git fetch origin "$SHA"
+          git checkout --force -B main "$SHA"
 
       - name: Cache Homebrew Bundler RubyGems
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
