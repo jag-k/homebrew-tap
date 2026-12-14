@@ -4,6 +4,7 @@ cask "git-raycast" do
 
   on_macos do
     sha256 "3cbbcce7ea35f9cf87d900a420d6b060f8a05464802456a864459adc73bbe635"
+
     url "https://github.com/jag-k/git-raycast/releases/download/v#{version}/git-raycast.tar.gz"
   end
 
@@ -14,17 +15,18 @@ cask "git-raycast" do
   livecheck do
     skip "Auto-generated on release."
   end
+
   depends_on :macos
 
   binary "git-raycast"
+  generate_completions_from_executable "git-raycast",
+                                       base_name:              "git-raycast",
+                                       shell_parameter_format: :cobra,
+                                       shells:                 [:bash, :zsh, :fish]
 
   postflight_steps do
     run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{staged_path}}/git-raycast"]
   end
-  generate_completions_from_executable "git-raycast",
-    base_name: "git-raycast",
-    shell_parameter_format: :cobra,
-    shells: [:bash, :zsh, :fish]
 
-  # No zap stanza required
+  zap :not_required
 end
