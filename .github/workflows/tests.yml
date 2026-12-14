@@ -58,8 +58,9 @@ jobs:
       - name: Push the fix
         if: steps.fix.outputs.changed
         uses: Homebrew/actions/git-try-push@9938643fc0d849caeb9950072e7d54294e160eb2 # 2026.12.14.1
+        # No `token`: setup-homebrew already stored it in the tap's git config,
+        # and a second one makes GitHub reject the duplicate Authorization header.
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
           directory: ${{ steps.set-up-homebrew.outputs.repository-path }}
           branch: main
 
