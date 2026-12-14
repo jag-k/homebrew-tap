@@ -4,6 +4,7 @@ cask "git-raycast" do
 
   on_macos do
     sha256 "2cd04f37e7f6c0050db04805dfaf11734fd1b2b5053e53cd29e81d03197d8b52"
+
     url "https://github.com/jag-k/git-raycast/releases/download/v#{version}/git-raycast.tar.gz"
   end
 
@@ -14,14 +15,14 @@ cask "git-raycast" do
   livecheck do
     skip "Auto-generated on release."
   end
+
   depends_on :macos
 
   binary "git-raycast"
-
   generate_completions_from_executable "git-raycast",
-    base_name: "git-raycast",
-    shell_parameter_format: :cobra,
-    shells: [:bash, :zsh, :fish]
+                                       base_name:              "git-raycast",
+                                       shell_parameter_format: :cobra,
+                                       shells:                 [:bash, :zsh, :fish]
 
-  # No zap stanza required
+  zap :not_required
 end
